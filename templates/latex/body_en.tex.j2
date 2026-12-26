@@ -1,0 +1,200 @@
+% ======================================================================
+% SECTION 1: EXECUTIVE SUMMARY AND PHYSICAL VALIDATION
+% ======================================================================
+\section{Executive Summary and Physical Validation}
+
+This report characterizes tropical cyclone hazard at \textbf{\VAR{meta.site_name | tex}} (\VAR{meta.coordinates.lat | fnum(4)}$^\circ$, \VAR{meta.coordinates.lon | fnum(4)}$^\circ$) over the homogeneous satellite era \textbf{\VAR{meta.start_year}--\VAR{meta.end_year}} (\VAR{meta.n_years} yr), using the global \textbf{\VAR{meta.data_source | tex}} archive.
+\BLOCK{if primary_row}
+Within the primary analysis radius of \textbf{\VAR{meta.primary_radius_km | fnum(0)} km}, \textbf{\VAR{primary_row.total_storms} tropical cyclones} (tropical storm intensity or higher) were recorded, including \textbf{\VAR{primary_row.groups.hurricane_cat1_plus.count} hurricanes (Cat 1+)} and \textbf{\VAR{primary_row.groups.major_cat3_plus.count} major hurricanes (Cat 3+)}.
+\BLOCK{endif}
+\BLOCK{if top_storms}
+The most severe historical event reconstructed at the exact site coordinates is \textbf{\VAR{top_storms[0].name | tex} (\VAR{top_storms[0].season})}, with a closest point of approach (CPA) of \VAR{top_storms[0].cpa_dist_km | fnum(1)} km and an estimated 10-min sustained wind speed of \textbf{\VAR{top_storms[0].site_wind_10min_ms | fnum(1)} m/s} (\VAR{top_storms[0].site_wind_1min_kt | fnum(0)} kt on a 1-min basis).
+\BLOCK{endif}
+
+\BLOCK{set r50 = rec.master_return_table | selectattr('return_period', 'equalto', 50) | list}
+\BLOCK{set r100 = rec.master_return_table | selectattr('return_period', 'equalto', 100) | list}
+\begin{table}[H]
+\centering
+\caption{Key tropical cyclone hazard indicators at \VAR{meta.site_name | tex} (\VAR{meta.start_year}--\VAR{meta.end_year}).}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\rowcolor{azulmarino}\color{white}\sffamily\bfseries Indicator & \color{white}\sffamily\bfseries Estimated value \\
+\midrule
+Primary radius / total systems & \VAR{meta.primary_radius_km | fnum(0)} km / \BLOCK{if primary_row}\VAR{primary_row.total_storms} systems\BLOCK{else}0 systems\BLOCK{endif} \\
+Annual hurricane rate (Cat 1+, $\le$ \VAR{meta.primary_radius_km | fnum(0)} km) & \BLOCK{if primary_row}\VAR{primary_row.groups.hurricane_cat1_plus.rate_per_year | fnum(3)} ev./yr ($T_R =$ \VAR{primary_row.groups.hurricane_cat1_plus.return_period_years | fnum(1)} yr; $P_{50} =$ \VAR{primary_row.groups.hurricane_cat1_plus.lifespan_prob_pct.get('50') | fnum(1)}\%)\BLOCK{else}--\BLOCK{endif} \\
+Peak month / dominant approach sector & \VAR{peak_month_name | tex} / \VAR{clim.dominant_approach_sector | sector | tex} \\
+\#1 historical event at site & \BLOCK{if top_storms}\VAR{top_storms[0].name | tex} (\VAR{top_storms[0].season}) --- $U_{10} =$ \VAR{top_storms[0].site_wind_10min_ms | fnum(1)} m/s, CPA = \VAR{top_storms[0].cpa_dist_km | fnum(1)} km\BLOCK{else}--\BLOCK{endif} \\
+Site return wind $U_{10}$ ($T_R = 50$ / $100$ yr) & \BLOCK{if rec.wind_u10.status == 'fitted'}\BLOCK{if r50}\VAR{r50[0].wind_10min_ms | fnum(1)} m/s\BLOCK{else}--\BLOCK{endif} / \BLOCK{if r100}\VAR{r100[0].wind_10min_ms | fnum(1)} m/s\BLOCK{else}--\BLOCK{endif} (POT-GPD, \VAR{rec.wind_u10.estimator_used | tex})\BLOCK{else}Insufficient sample for POT-GPD extrapolation\BLOCK{endif} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\BLOCK{if alerts}
+\subsection*{Physical and Statistical Guardrail Alerts}
+\BLOCK{for a in alerts}
+\BLOCK{if a.severity == 'critical'}
+\alertbox{critbg}{critfg}{[\VAR{t.severities.get(a.severity, 'CRITICAL') | tex}] \VAR{a.title | tex}}{\VAR{a.message | tex}\\\textbf{Recommendation:} \VAR{a.recommendation | tex}}
+\BLOCK{elif a.severity == 'warning'}
+\alertbox{warnbg}{warnfg}{[\VAR{t.severities.get(a.severity, 'WARNING') | tex}] \VAR{a.title | tex}}{\VAR{a.message | tex}\\\textbf{Recommendation:} \VAR{a.recommendation | tex}}
+\BLOCK{else}
+\alertbox{infobg}{infofg}{[\VAR{t.severities.get(a.severity, 'INFO') | tex}] \VAR{a.title | tex}}{\VAR{a.message | tex}\\\textbf{Recommendation:} \VAR{a.recommendation | tex}}
+\BLOCK{endif}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+% ======================================================================
+% SECTION 2: METHODOLOGY AND SPATIAL DOMAIN
+% ======================================================================
+\clearpage
+\section{Dataset, Methodology, and Spatial Domain}
+
+Best-track records were extracted from \textbf{\VAR{meta.data_source | tex}}, preserving original basin identifiers and excluding extratropical transition stages. To ensure global consistency across meteorological agencies, 1-min sustained wind speeds (\texttt{USA\_WIND}) were prioritized and \texttt{WMO\_WIND} fallbacks were standardized using the Harper et al. (2010) WMO conversion factors, reporting both Saffir-Simpson intensity (1-min) and 10-min sustained wind speeds ($U_{10} = 0.88\,V_{1\text{min}}$) for marine engineering design.
+
+Each track was interpolated to a 15-minute time step with longitudinal unwrapping across the antimeridian to resolve exact closest point of approach (CPA), forward translation speed ($V_f$), heading, and passage semicircle (dangerous vs. navigable, automatically inverted between Northern and Southern Hemispheres).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{\VAR{figs.fig01_regional_tracks}}
+\caption{Historical tropical cyclone tracks (satellite era \VAR{meta.start_year}--\VAR{meta.end_year}) colored by instantaneous Saffir-Simpson intensity.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{\VAR{figs.fig02_local_tracks_osm}}
+\caption{Local study area detail, concentric influence rings, and the five most severe cyclones reconstructed at the target coordinates.}
+\end{figure}
+
+% ======================================================================
+% SECTION 3: LOCAL CLIMATOLOGY AND POISSON ENCOUNTER RATES
+% ======================================================================
+\clearpage
+\section{Local Cyclone Climatology and Poisson Encounter Rates}
+
+Historical passage frequency across concentric rings was modeled as a stationary Poisson process, yielding annual encounter rate $\lambda$, mean return period ($T_R = 1/\lambda$), and exceedance probability over a 50-year design life, $P_{50} = 1 - e^{-50\lambda}$.
+
+\begin{table}[H]
+\centering
+\caption{Historical counts by influence radius, Saffir-Simpson category, and Poisson rates (\VAR{meta.start_year}--\VAR{meta.end_year}).}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrrrrrrrrrr@{}}
+\toprule
+\rowcolor{azulmarino}\color{white}\bfseries Radius & \color{white}\bfseries Total & \color{white}\bfseries TS & \color{white}\bfseries C1 & \color{white}\bfseries C2 & \color{white}\bfseries C3 & \color{white}\bfseries C4 & \color{white}\bfseries C5 & \color{white}\bfseries $\lambda_{\text{TS+}}$ & \color{white}\bfseries $T_{R,\text{TS+}}$ & \color{white}\bfseries $\lambda_{\text{C1+}}$ & \color{white}\bfseries $T_{R,\text{C1+}}$ & \color{white}\bfseries $P_{50,\text{C1+}}$ & \color{white}\bfseries $P_{50,\text{C3+}}$ \\
+(km) & (N) & & & & & & & (ev/yr) & (yr) & (ev/yr) & (yr) & (\%) & (\%) \\
+\midrule
+\BLOCK{for r in clim.radii_matrix}
+\VAR{r.radius_km} & \VAR{r.total_storms} & \VAR{r.category_counts.get('TS', 0)} & \VAR{r.category_counts.get('Cat 1', 0)} & \VAR{r.category_counts.get('Cat 2', 0)} & \VAR{r.category_counts.get('Cat 3', 0)} & \VAR{r.category_counts.get('Cat 4', 0)} & \VAR{r.category_counts.get('Cat 5', 0)} & \VAR{r.groups.all_ts_plus.rate_per_year | fnum(3)} & \VAR{r.groups.all_ts_plus.return_period_years | fnum(1)} & \VAR{r.groups.hurricane_cat1_plus.rate_per_year | fnum(3)} & \VAR{r.groups.hurricane_cat1_plus.return_period_years | fnum(1)} & \VAR{r.groups.hurricane_cat1_plus.lifespan_prob_pct.get('50') | fnum(1)} & \VAR{r.groups.major_cat3_plus.lifespan_prob_pct.get('50') | fnum(1)} \\
+\BLOCK{endfor}
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{\VAR{figs.fig05_radii_category_matrix}}
+\caption{Historical counts by concentric radius and Saffir-Simpson category (left) and Poisson encounter probability versus structure design life $L$ (right).}
+\end{figure}
+
+Monthly activity within \VAR{meta.primary_radius_km | fnum(0)} km peaks in \textbf{\VAR{peak_month_name | tex}}. The non-parametric Mann--Kendall test on annual counts yields $\tau =$ \VAR{clim.annual_series.trend.kendall_tau | fnum(3)} ($p =$ \VAR{clim.annual_series.trend.p_value | fnum(3)}), with a Theil--Sen slope of \VAR{clim.annual_series.trend.slope_per_decade | fnum(2)} events/decade (\VAR{t.trends.get(clim.annual_series.trend.label, '--') | tex}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{\VAR{figs.fig03_seasonality_trend}}
+\caption{Monthly seasonality by intensity class (left) and annual frequency series with 5-year moving average and trend statistics (right).}
+\end{figure}
+
+Regarding approach kinematics, cyclones predominantly approach from the \textbf{\VAR{clim.dominant_approach_sector | sector | tex}} sector, with a median forward speed of \VAR{clim.kinematics.forward_speed_ms.median | fnum(2)} m/s (P90: \VAR{clim.kinematics.forward_speed_ms.p90 | fnum(2)} m/s). Overall, \VAR{clim.kinematics.dangerous_side_pct | fnum(1)}\% of systems entering the primary radius placed the study site within their dangerous semicircle.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{\VAR{figs.fig04_approach_rose}}
+\caption{Polar approach rose indicating the direction from which tropical cyclones approach the site ($\le$ \VAR{meta.primary_radius_km | fnum(0)} km).}
+\end{figure}
+
+% ======================================================================
+% SECTION 4: PARAMETRIC SITE RECONSTRUCTION AND RETURN LEVELS
+% ======================================================================
+\clearpage
+\section{Parametric Site Reconstruction and Extreme Recurrence}
+
+Local forcing at the exact site coordinates was reconstructed using the \textbf{Holland (1980)} radial pressure and wind profile with shape parameter $B$ computed via \texttt{\VAR{param.summary.holland_b_method | tex}}, including asymmetric translation vectors and a $20^\circ$ boundary-layer inflow angle. A total of \textbf{\VAR{param.summary.n_storms_evaluated} systems} within \VAR{param.summary.parametric_radius_km | fnum(0)} km were evaluated; for the \VAR{param.summary.pct_rmw_estimated | fnum(1)}\% of events lacking \texttt{USA\_RMW}, the radius of maximum winds was estimated via \texttt{\VAR{param.summary.rmw_fallback_method | tex}}. Deep-water cyclonic waves were estimated using the equivalent-fetch model of Young (1988 / 2017) and inverse-barometer surge via $\Delta\eta_{\text{IB}} = \Delta P / (\rho_w g)$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{\VAR{figs.fig06_radial_profiles}}
+\caption{Holland radial sustained wind profiles $U_{10}(r)$ for the top three site cyclones, contrasting dangerous and navigable semicircles.}
+\end{figure}
+
+\BLOCK{if rec.wind_u10.status == 'fitted'}
+Independent site peaks of reconstructed wind $U_{10}$ and pressure deficit $\Delta P$ were fitted with a \textbf{POT-GPD} model (\VAR{rec.wind_u10.estimator_used | tex}, threshold $u =$ \VAR{rec.wind_u10.threshold | fnum(2)} m/s, $N =$ \VAR{rec.wind_u10.n_exceedances} exceedances, $\xi =$ \VAR{rec.wind_u10.shape | fnum(3)}, KS $p =$ \VAR{rec.wind_u10.ks_pvalue | fnum(3)}), with 95\% confidence intervals derived from \VAR{rec.wind_u10.bootstrap.n_successful} parametric bootstrap replicas.
+
+\begin{table}[H]
+\centering
+\caption{Reconstructed site cyclonic wind and pressure-deficit return levels (POT-GPD, 95\% CI).}
+\scriptsize
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+\rowcolor{azulmarino}\color{white}\bfseries $T_R$ & \color{white}\bfseries $U_{10}$ & \color{white}\bfseries CI Low & \color{white}\bfseries CI High & \color{white}\bfseries $V_{1\text{min}}$ & \color{white}\bfseries $V_{1\text{min}}$ & \color{white}\bfseries $\Delta P$ & \color{white}\bfseries $\Delta P$ Low & \color{white}\bfseries $\Delta P$ High & \color{white}\bfseries $\Delta\eta_{\text{IB}}$ \\
+(yr) & (m/s) & (m/s) & (m/s) & (m/s) & (kt) & (hPa) & (hPa) & (hPa) & (m) \\
+\midrule
+\BLOCK{for row in rec.master_return_table}
+\VAR{row.return_period} & \textbf{\VAR{row.wind_10min_ms | fnum(2)}} & \VAR{row.wind_10min_ci_low | fnum(2)} & \VAR{row.wind_10min_ci_high | fnum(2)} & \VAR{row.wind_1min_ms | fnum(2)} & \VAR{row.wind_1min_kt | fnum(1)} & \VAR{row.delta_p_hpa | fnum(1)} & \VAR{row.delta_p_ci_low | fnum(1)} & \VAR{row.delta_p_ci_high | fnum(1)} & \VAR{row.ib_surge_m | fnum(2)} \\
+\BLOCK{endfor}
+\bottomrule
+\end{tabular}
+\end{table}
+\BLOCK{else}
+The sample of reconstructed site events was insufficient to fit a statistically reliable POT-GPD model; preliminary engineering criteria should rely on the Poisson encounter matrix and historical benchmark storms.
+\BLOCK{endif}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{\VAR{figs.fig07_site_recurrence}}
+\caption{Site cyclonic wind $U_{10}$ return-level curve with 95\% bootstrap confidence band (left) and reconstructed $U_{10}$ versus closest approach CPA by semicircle (right).}
+\end{figure}
+
+% ======================================================================
+% SECTION 5: TOP 10 CATALOG AND DESIGN STORMS
+% ======================================================================
+\clearpage
+\section{Historical Catalog and Design Storms for Numerical Modeling}
+
+\begin{table}[H]
+\centering
+\caption{Top historical tropical cyclones ranked by reconstructed 10-min sustained wind $U_{10}$ at the site.}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrllrrrrrrcrrr@{}}
+\toprule
+\rowcolor{azulmarino}\color{white}\bfseries \# & \color{white}\bfseries Year & \color{white}\bfseries Name & \color{white}\bfseries Site peak (UTC) & \color{white}\bfseries CPA & \color{white}\bfseries Side & \color{white}\bfseries $V_{\max}$ & \color{white}\bfseries $P_{\min}$ & \color{white}\bfseries $R_{mw}$ & \color{white}\bfseries $U_{10}$ & \color{white}\bfseries $\Delta\eta_{\text{IB}}$ & \color{white}\bfseries $H_s$ & \color{white}\bfseries $h_{\ge 64}$ & \color{white}\bfseries Emp. $T_R$ \\
+ & & & & (km) & & (kt) & (hPa) & (km) & (m/s) & (m) & (m) & (h) & (yr) \\
+\midrule
+\BLOCK{for st in top_storms}
+\VAR{st.rank} & \VAR{st.season} & \VAR{st.name | tex} & \VAR{st.peak_site_time_utc | tex} & \VAR{st.cpa_dist_km | fnum(1)} & \VAR{t.sides.get(st.side, '--') | tex} & \VAR{st.storm_vmax_1min_kt | fnum(0)} & \VAR{st.storm_pmin_hpa | fnum(0)} & \VAR{st.rmw_km | fnum(1)} & \textbf{\VAR{st.site_wind_10min_ms | fnum(1)}} & \VAR{st.site_ib_surge_m | fnum(2)} & \VAR{st.young_hs_site_est_m | fnum(1)} & \VAR{st.hours_above_64kt | fnum(1)} & \VAR{st.empirical_return_period_years | fnum(1)} \\
+\BLOCK{endfor}
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+To support shallow-water hydrodynamic and wave modeling (e.g., Delft3D, SHYFEM, SWASH, or SFINCS), the table below summarizes historical benchmark storms and equivalent synthetic design scenarios for $T_R = 50$ and $100$ yr assuming dangerous-semicircle passage at critical radius $r = R_{mw}$ from the dominant approach sector (\VAR{clim.dominant_approach_sector | sector | tex}).
+
+\begin{table}[H]
+\centering
+\caption{Design storm parameters (historical benchmarks and synthetic scenarios) ready for numerical model forcing.}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllrrrrrrrrrrr@{}}
+\toprule
+\rowcolor{azulmarino}\color{white}\bfseries ID & \color{white}\bfseries Type & \color{white}\bfseries Reference & \color{white}\bfseries CPA & \color{white}\bfseries Heading & \color{white}\bfseries $V_f$ & \color{white}\bfseries $V_{\max}$ & \color{white}\bfseries $U_{10}$ & \color{white}\bfseries $P_{\min}$ & \color{white}\bfseries $\Delta P$ & \color{white}\bfseries $R_{mw}$ & \color{white}\bfseries $B$ & \color{white}\bfseries $H_s$ & \color{white}\bfseries $T_p$ \\
+ & & & (km) & ($^\circ$) & (m/s) & (kt) & (m/s) & (hPa) & (hPa) & (km) & & (m) & (s) \\
+\midrule
+\BLOCK{for sc in design_storms}
+\texttt{\VAR{sc.scenario_id | tex}} & \VAR{t.types.get(sc.type, '--') | tex} & \VAR{sc.label | tex} & \VAR{sc.cpa_dist_km | fnum(1)} & \VAR{sc.heading_deg | fnum(0)} & \VAR{sc.vf_ms | fnum(1)} & \VAR{sc.vmax_1min_kt | fnum(1)} & \textbf{\VAR{sc.site_u10_ms | fnum(1)}} & \VAR{sc.pmin_hpa | fnum(1)} & \VAR{sc.delta_p_hpa | fnum(1)} & \VAR{sc.rmw_km | fnum(1)} & \VAR{sc.holland_b | fnum(2)} & \VAR{sc.young_hs_m | fnum(1)} & \VAR{sc.young_tp_s | fnum(1)} \\
+\BLOCK{endfor}
+\bottomrule
+\end{tabular}%
+}
+\end{table}

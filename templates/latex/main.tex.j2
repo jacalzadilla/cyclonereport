@@ -1,0 +1,204 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\makeatletter
+\providecommand{\IfDocumentMetadataT}{\@gobble}
+\providecommand{\IfDocumentMetadataF}{\@firstofone}
+\providecommand{\IfDocumentMetadataTF}{\@secondoftwo}
+\makeatother
+\usepackage[\VAR{t.babel_options}]{babel}
+\BLOCK{if lang == 'fr'}
+\frenchsetup{StandardLists=true}
+\AtBeginDocument{\shorthandoff{:}}
+\BLOCK{endif}
+\DeclareUnicodeCharacter{00B0}{\textdegree}
+\DeclareUnicodeCharacter{2013}{\textendash}
+\DeclareUnicodeCharacter{2014}{\textemdash}
+\DeclareUnicodeCharacter{00B1}{\ensuremath{\pm}}
+
+\usepackage[left=2.0cm, right=2.0cm, top=2.2cm, bottom=2.5cm, headheight=22pt]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{float}
+\usepackage{lmodern}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[colorlinks=true, linkcolor=azulmarino, urlcolor=azulmarino, citecolor=azulmarino]{hyperref}
+
+\definecolor{azulmarino}{RGB}{20, 61, 89}
+\definecolor{grissuave}{RGB}{90, 98, 106}
+\definecolor{fondocaja}{RGB}{245, 248, 251}
+\definecolor{critfg}{RGB}{185, 28, 28}
+\definecolor{critbg}{RGB}{254, 242, 242}
+\definecolor{warnfg}{RGB}{180, 83, 9}
+\definecolor{warnbg}{RGB}{255, 251, 235}
+\definecolor{infofg}{RGB}{29, 78, 216}
+\definecolor{infobg}{RGB}{239, 246, 255}
+\renewcommand{\baselinestretch}{1.15}
+
+\graphicspath{{../}}
+
+% Recuadro de alertas con el mismo acabado que la caja de descargo (soporta \\ y \newline)
+\newcommand{\alertbox}[4]{%
+    \par\vspace{0.35em}%
+    \noindent\fcolorbox{#2!45}{#1}{%
+        \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+            {\sffamily\bfseries\footnotesize\color{#2}#3}\par
+            \vspace{0.2em}%
+            {\footnotesize #4\par}%
+        }%
+    }%
+    \par\vspace{0.35em}%
+}
+
+% Encabezado y pie de página institucional con folio y crédito NOAA IBTrACS
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{grissuave}\VAR{meta.site_name | tex}}
+\fancyhead[R]{\footnotesize\sffamily\color{grissuave}\VAR{t.title | tex}}
+\fancyfoot[L]{\scriptsize\sffamily\color{grissuave}\VAR{t.footer_credit | tex}}
+\fancyfoot[C]{\scriptsize\sffamily\color{grissuave}\texttt{\VAR{report_code | tex}}}
+\fancyfoot[R]{\scriptsize\sffamily\color{grissuave}\VAR{t.page_label | tex}~\thepage~/~\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{grissuave!45}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{grissuave!45}\leaders\hrule height \footrulewidth\hfill}}
+
+\begin{document}
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \sffamily
+
+    \vspace*{0.3cm}
+    \BLOCK{if logo_path and client_logo_path}
+        \includegraphics[width=0.45\textwidth]{\VAR{logo_path}}
+        \hfill \includegraphics[height=2.2cm, keepaspectratio]{\VAR{client_logo_path}}
+    \BLOCK{elif logo_path}
+        \includegraphics[width=0.45\textwidth]{\VAR{logo_path}}
+    \BLOCK{elif client_logo_path}
+        \includegraphics[height=2.2cm, keepaspectratio]{\VAR{client_logo_path}}
+    \BLOCK{endif}
+
+    \vspace{1.2cm}
+
+    {\color{azulmarino}\rule{0.85\textwidth}{1.2pt}}\par
+    \vspace{0.7cm}
+    {\fontsize{24}{30}\selectfont\bfseries\color{azulmarino}
+        \VAR{t.title | tex}\par
+    }
+    \vspace{0.7cm}
+    {\color{azulmarino}\rule{0.85\textwidth}{1.2pt}}\par
+
+    \vspace{1.8cm}
+
+    {\fontsize{13}{18}\selectfont\color{grissuave}
+        \VAR{t.study_site_label | tex}\par
+    }
+    \vspace{0.32cm}
+    {\fontsize{20}{26}\selectfont\bfseries
+        \VAR{meta.site_name | tex}\par
+    }
+    \BLOCK{if branding.get('client_name')}
+        \vspace{0.45cm}
+        {\fontsize{12}{16}\selectfont\color{grissuave}
+            \textbf{\VAR{t.client_label | tex}} \VAR{branding.get('client_name') | tex}\par
+        }
+    \BLOCK{endif}
+
+    \vfill
+
+    {\color{grissuave}\rule{0.55\textwidth}{0.5pt}}\par
+    \vspace{0.5cm}
+    {\fontsize{11}{16}\selectfont
+        \VAR{t.subtitle_engine | tex}~(v\VAR{engine_version | tex})\par
+        \vspace{0.25cm}
+        \textbf{\VAR{t.analyzed_period_label | tex}} \VAR{meta.start_year} \VAR{t.to_word | tex} \VAR{meta.end_year} (\VAR{meta.n_years} \VAR{t.years_unit | tex})\par
+        \vspace{0.20cm}
+        \textbf{\VAR{t.folio_label | tex}} \texttt{\VAR{report_code | tex}}\par
+        \vspace{0.20cm}
+        \color{grissuave}\VAR{t.generated_on_label | tex} \today\par
+    }
+    \vspace*{0.6cm}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\setlength{\parskip}{1.4ex}
+
+\BLOCK{include body_template}
+
+\clearpage
+\section*{\VAR{t.sec_attribution | tex}}
+\addcontentsline{toc}{section}{\VAR{t.sec_attribution | tex}}
+
+\noindent \VAR{t.ibtracs_attribution_block | tex}
+
+\noindent\textbf{\VAR{t.sources_heading | tex}}
+\begin{itemize}
+    \setlength{\itemsep}{0.3em}
+    \item \textit{NOAA International Best Track Archive for Climate Stewardship (IBTrACS v04r01)} --- \url{https://doi.org/10.25921/82ty-9e16}
+    \item \textit{WMO Tropical Cyclone Wind Averaging Guidelines} (WMO/TD-No.~1555; Harper et al., 2010)
+    \item \textit{OpenStreetMap Cartography} (\VAR{t.osm_note | tex}) --- \url{https://www.openstreetmap.org/copyright}
+\end{itemize}
+
+\noindent\textbf{\VAR{t.licence_label | tex}} \url{https://www.ncei.noaa.gov/products/international-best-track-archive}
+
+\vspace{0.4cm}
+\noindent\fcolorbox{azulmarino!45}{fondocaja}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+        \small
+        \textbf{\VAR{t.disclaimer_heading | tex}}\par
+        \vspace{0.25em}
+        \VAR{t.disclaimer_scope | tex}
+    }%
+}
+
+\clearpage
+\section*{\VAR{t.sec_references | tex}}
+\addcontentsline{toc}{section}{\VAR{t.sec_references | tex}}
+
+\begin{list}{}{%
+    \setlength{\leftmargin}{1cm}%
+    \setlength{\itemindent}{-1cm}%
+    \setlength{\labelwidth}{0pt}%
+    \setlength{\labelsep}{0pt}%
+    \setlength{\itemsep}{0.6em}%
+    \setlength{\parsep}{0pt}%
+}
+    \item Coles, S. (2001). \textit{An Introduction to Statistical Modeling of Extreme Values}. Springer Series in Statistics, Springer-Verlag London. \url{https://doi.org/10.1007/978-1-4471-3675-0}
+
+    \item DNV (2021). \textit{DNV-RP-C205: Environmental Conditions and Environmental Loads}. Recommended Practice, Det Norske Veritas.
+
+    \item Gahtan, J., Knapp, K. R., Schreck, C. J., Diamond, H. J., Kossin, J. P., and Kruk, M. C. (2024). \textit{International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4r01}. NOAA National Centers for Environmental Information. \url{https://doi.org/10.25921/82ty-9e16}
+
+    \item Harper, B. A., Kepert, J. D., and Ginger, J. D. (2010). \textit{Guidelines for Converting Between Various Wind Averaging Periods in Tropical Cyclone Conditions}. World Meteorological Organization, WMO/TD-No.~1555.
+
+    \item Holland, G. J. (1980). An analytic model of the wind and pressure profiles in hurricanes. \textit{Monthly Weather Review}, 108(8):1212--1218. \url{https://doi.org/10.1175/1520-0493(1980)108<1212:AAMOTW>2.0.CO;2}
+
+    \item Holland, G. J. (2008). A revised hurricane pressure--wind model. \textit{Monthly Weather Review}, 136(9):3432--3445. \url{https://doi.org/10.1175/2008MWR2395.1}
+
+    \item Hosking, J. R. M., and Wallis, J. R. (1997). \textit{Regional Frequency Analysis: An Approach Based on L-Moments}. Cambridge University Press. \url{https://doi.org/10.1017/CBO9780511529443}
+
+    \item Knapp, K. R., Kruk, M. C., Levinson, D. H., Diamond, H. J., and Neumann, C. J. (2010). The International Best Track Archive for Climate Stewardship (IBTrACS): Unifying tropical cyclone data. \textit{Bulletin of the American Meteorological Society}, 91(3):363--376. \url{https://doi.org/10.1175/2009BAMS2755.1}
+
+    \item Vickery, P. J., Skerlj, P. F., Steckley, A. C., and Twisdale, L. A. (2000). Hurricane wind field model for use in hurricane simulations. \textit{Journal of Structural Engineering}, 126(10):1203--1221. \url{https://doi.org/10.1061/(ASCE)0733-9445(2000)126:10(1203)}
+
+    \item Willoughby, H. E., and Rahn, M. E. (2004). Parametric representation of the primary hurricane vortex. Part I: Observations and evaluation of the Holland (1980) model. \textit{Monthly Weather Review}, 132(12):3033--3048. \url{https://doi.org/10.1175/MWR2831.1}
+
+    \item Young, I. R. (1988). Parametric hurricane wave prediction model. \textit{Journal of Waterway, Port, Coastal, and Ocean Engineering}, 114(5):637--652. \url{https://doi.org/10.1061/(ASCE)0733-950X(1988)114:5(637)}
+
+    \item Young, I. R. (2017). A review of parametric descriptions of tropical cyclone wind-wave generation. \textit{Atmosphere}, 8(10):194. \url{https://doi.org/10.3390/atmos8100194}
+\end{list}
+
+\end{document}

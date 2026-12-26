@@ -1,0 +1,66 @@
+project:
+  id: "TC-0001"
+  site_name: "Sitio de Estudio"
+  coordinates:
+    lat: 21.1619
+    lon: -86.8515
+  language: "es"                 # es | en | fr
+
+data:
+  source: "IBTRACS_V04R01"
+  dataset_scope: "since1980"     # since1980 | basin | ALL
+  basin: "auto"                  # auto | NA | EP | WP | NI | SI | SP | SA
+  use_shared_cache: true
+  cache_max_age_days: 30
+  start_year: 1980               # Era satelital homogénea para tasas de recurrencia
+  end_year: null                 # null = último año disponible en IBTrACS
+  include_extratropical: false
+  min_wind_kt: 34.0              # 34 kt = Tormenta Tropical (TS); 0 para incluir TD
+
+analysis:
+  radii_km: [50, 100, 200, 300]
+  primary_radius_km: 200         # Radio de referencia para climatología y rosa de aproximación
+  parametric_radius_km: 350      # Radio máximo para reconstrucción de viento Holland en sitio
+  track_interp_minutes: 15       # Interpolación fina de trayectoria para CPA exacto
+  wind_averaging_output: "10min" # 10min (U10 ingeniería) | 1min (Saffir-Simpson)
+  ambient_pressure_hpa: 1013.25
+  holland_b_method: "vickery2000"    # vickery2000 | holland2008 | fixed
+  rmw_fallback_method: "willoughby2004"
+  return_periods: [10, 25, 50, 100, 200]
+  structure_lifespans: [25, 50, 100]
+  bootstrap_iterations: 1000
+  confidence_level: 0.95
+  random_seed: 42
+  top_n_storms: 10
+
+guardrails:
+  min_storms_for_eva: 12         # Bloquea ajuste POT-GPD si hay menos eventos en el sitio
+  max_extrapolation_factor: 3.5  # Advierte si Tr > 3.5 * N_años
+  pre_satellite_year: 1980       # Advierte sesgo de subregistro si start_year < 1980
+
+plotting:
+  basemap: "osm"                 # osm | coastline | none
+  osm_zoom: "auto"
+  regional_extent_deg: 6.0
+  local_extent_deg: 2.5
+  coast_resolution: "auto"
+
+branding:
+  company_name: "CycloneReport"
+  company_tagline: "Ingeniería Costera y Amenaza de Ciclones Tropicales"
+  company_contact: null
+  author_name: null
+  client_name: null
+  client_reference: null
+  logo_path: "templates/latex/assets/cyclonereport_logo.png"
+  logo_width_cm: 3.6
+  client_logo_path: null
+  client_logo_width_cm: 3.0
+
+output:
+  directory: "output"
+  compile_pdf: true
+  export_data_bundle: true       # ZIP con CSVs, GeoJSON, Excel y JSON de auditoría
+  export_excel: true             # Libro Excel (.xlsx) localizado (8 pestañas)
+  export_geojson: true           # Trayectorias filtradas listas para QGIS / ArcGIS
+  save_intermediate_json: true   # Evita recalcular al editar plantilla o idioma (--from-json)

@@ -1,0 +1,47 @@
+# Entornos y Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.coverage
+
+# Secretos y entorno local
+.env
+
+# Datos, caché compartida y salidas
+data/
+cache/
+output/
+outputs/
+*.csv
+*.nc
+*.parquet
+*.sqlite
+*.db
+*.zip
+*.xlsx
+*.geojson
+
+# Compilación LaTeX (MiKTeX / pdflatex)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+output/**/*.pdf
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Pedidos privados de clientes
+config/pedidos/
